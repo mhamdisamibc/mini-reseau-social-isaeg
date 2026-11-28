@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "605663508278",
+    "project_id": "mini-reseau-isae",
+    "storage_bucket": "mini-reseau-isae.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:605663508278:android:b0890323f23704093be597",
+        "android_client_info": {
+          "package_name": "tn.isae.gafsa.mini_reseau"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAFS-b19tbEutJN_RSdPdUmqhk0HKDTd0U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
