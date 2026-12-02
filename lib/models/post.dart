@@ -48,6 +48,7 @@ class Post {
   }
 
   Post copyWith({
+    String? id,
     String? texte,
     List<String>? photosUrls,
     int? nbJaime,
@@ -55,7 +56,7 @@ class Post {
     DateTime? createdAt,
   }) {
     return Post(
-      id: id,
+      id: id ?? this.id,
       auteurId: auteurId,
       texte: texte ?? this.texte,
       photosUrls: photosUrls ?? this.photosUrls,

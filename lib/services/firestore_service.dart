@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../core/constants.dart';
 import '../core/errors.dart';
@@ -12,13 +13,13 @@ class FirestoreService {
   FirestoreService({FirebaseFirestore? firestore})
       : _firestore = firestore ?? FirebaseFirestore.instance;
 
-  CollectionReference> get _usersRef =>
+  CollectionReference get _usersRef =>
       _firestore.collection(AppConstants.usersCollection);
 
-  CollectionReference> get _requestsRef =>
+  CollectionReference get _requestsRef =>
       _firestore.collection(AppConstants.requestsCollection);
 
-  CollectionReference> get _postsRef =>
+  CollectionReference get _postsRef =>
       _firestore.collection(AppConstants.postsCollection);
 
   // ---------------- USERS ----------------
@@ -43,7 +44,7 @@ class FirestoreService {
     try {
       final doc = await _usersRef.doc(uid).get();
       if (!doc.exists || doc.data() == null) return null;
-      return AppUser.fromMap(doc.id, doc.data()!);
+      return AppUser.fromMap(doc.id, doc.data()! as Map<String, dynamic>);
     } on FirebaseException catch (e) {
       throw AppException(
         e.message ?? 'Erreur lors de la récupération du profil.',
@@ -58,7 +59,7 @@ class FirestoreService {
   Stream<AppUser?> watchUserById(String uid) {
     return _usersRef.doc(uid).snapshots().map((doc) {
       if (!doc.exists || doc.data() == null) return null;
-      return AppUser.fromMap(doc.id, doc.data()!);
+      return AppUser.fromMap(doc.id, doc.data()! as Map<String, dynamic>);
     });
   }
 
@@ -97,7 +98,9 @@ class FirestoreService {
       final snapshot = await _usersRef.get();
       return snapshot.docs
           .where((doc) => doc.id != currentUserId)
-          .map((doc) => AppUser.fromMap(doc.id, doc.data()))
+          .map(
+            (doc) => AppUser.fromMap(doc.id, doc.data()! as Map<String, dynamic>),
+      )
           .toList();
     } on FirebaseException catch (e) {
       throw AppException(
@@ -123,7 +126,9 @@ class FirestoreService {
             .where(FieldPath.documentId, whereIn: chunk)
             .get();
         results.addAll(
-          snapshot.docs.map((doc) => AppUser.fromMap(doc.id, doc.data())),
+          snapshot.docs.map(
+                (doc) => AppUser.fromMap(doc.id, doc.data()! as Map<String, dynamic>),
+          ),
         );
       }
       return results;
@@ -173,7 +178,12 @@ class FirestoreService {
         .snapshots()
         .map(
           (snap) => snap.docs
-          .map((doc) => FriendRequest.fromMap(doc.id, doc.data()))
+          .map(
+            (doc) => FriendRequest.fromMap(
+          doc.id,
+          doc.data()! as Map<String, dynamic>,
+        ),
+      )
           .toList(),
     );
   }
@@ -185,7 +195,12 @@ class FirestoreService {
         .snapshots()
         .map(
           (snap) => snap.docs
-          .map((doc) => FriendRequest.fromMap(doc.id, doc.data()))
+          .map(
+            (doc) => FriendRequest.fromMap(
+          doc.id,
+          doc.data()! as Map<String, dynamic>,
+        ),
+      )
           .toList(),
     );
   }
@@ -323,9 +338,12 @@ class FirestoreService {
   Future<List<Post>> fetchFeedPostsPage({
     required List<String> allowedAuthorIds,
     required int limit,
-    DocumentSnapshot>? startAfterDoc,
+    DocumentSnapshot? startAfterDoc,
   }) async {
-    if (allowedAuthorIds.isEmpty) return const [];
+    if (allowedAuthorIds.isEmpty) {
+      debugPrint('FEED QUERY: allowedAuthorIds is empty');
+      return const [];
+    }
     try {
       final allPosts = <Post>[];
       for (var i = 0;
@@ -336,7 +354,7 @@ class FirestoreService {
           (i + AppConstants.whereInChunkSize).clamp(0, allowedAuthorIds.length),
         );
 
-        Query> query = _postsRef
+        Query query = _postsRef
             .where('auteurId', whereIn: chunk)
             .orderBy('createdAt', descending: true)
             .limit(limit);
@@ -346,8 +364,13 @@ class FirestoreService {
         }
 
         final snap = await query.get();
+        debugPrint(
+          'FEED CHUNK docs=${snap.docs.length} chunkSize=${chunk.length}',
+        );
         allPosts.addAll(
-          snap.docs.map((doc) => Post.fromMap(doc.id, doc.data())),
+          snap.docs.map(
+                (doc) => Post.fromMap(doc.id, doc.data()! as Map<String, dynamic>),
+          ),
         );
       }
 
@@ -359,10 +382,14 @@ class FirestoreService {
 
       return allPosts.take(limit).toList();
     } on FirebaseException catch (e) {
+      debugPrint(
+        'FIRESTORE FEED ERROR code=${e.code} msg=${e.message}',
+      );
       throw AppException(
         e.message ?? 'Erreur lors du chargement du fil d\'actualité.',
       );
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('FIRESTORE FEED UNEXPECTED ERROR: $e\n$st');
       throw const AppException(
         'Erreur inattendue lors du chargement des posts.',
       );
@@ -375,8 +402,11 @@ class FirestoreService {
         .orderBy('createdAt', descending: true)
         .snapshots()
         .map(
-          (snap) =>
-          snap.docs.map((doc) => Post.fromMap(doc.id, doc.data())).toList(),
+          (snap) => snap.docs
+          .map(
+            (doc) => Post.fromMap(doc.id, doc.data()! as Map<String, dynamic>),
+      )
+          .toList(),
     );
   }
 
@@ -406,8 +436,8 @@ class FirestoreService {
         final postSnap = await tx.get(postRef);
         if (!postSnap.exists) return;
 
-        final currentCount =
-            (postSnap.data()?['nbJaime'] as num?)?.toInt() ?? 0;
+        final data = postSnap.data() as Map<String, dynamic>?;
+        final currentCount = (data?['nbJaime'] as num?)?.toInt() ?? 0;
 
         if (likeSnap.exists) {
           tx.delete(likeRef);
@@ -430,7 +460,7 @@ class FirestoreService {
     }
   }
 
-  Stream<QuerySnapshot>> watchPostComments(String postId) {
+  Stream<QuerySnapshot> watchPostComments(String postId) {
     return _postsRef
         .doc(postId)
         .collection(AppConstants.commentsSubcollection)
@@ -454,8 +484,8 @@ class FirestoreService {
         if (!postSnap.exists) {
           throw const AppException('Ce post n\'existe plus.');
         }
-        final currentCount =
-            (postSnap.data()?['nbCommentaires'] as num?)?.toInt() ?? 0;
+        final data = postSnap.data() as Map<String, dynamic>?;
+        final currentCount = (data?['nbCommentaires'] as num?)?.toInt() ?? 0;
 
         tx.set(commentRef, {
           'auteurId': auteurId,

@@ -94,7 +94,7 @@ class PostsRepository {
   Future<List<Post>> fetchFeedPage({
     required List<String> allowedAuthorIds,
     required int limit,
-    DocumentSnapshot>? startAfterDoc,
+    DocumentSnapshot? startAfterDoc,
   }) =>
       _firestoreService.fetchFeedPostsPage(
         allowedAuthorIds: allowedAuthorIds,
@@ -117,7 +117,7 @@ class PostsRepository {
   }) =>
       _firestoreService.togglePostLike(postId: postId, userId: userId);
 
-  Stream<QuerySnapshot>> watchPostComments(String postId) =>
+  Stream<QuerySnapshot> watchPostComments(String postId) =>
       _firestoreService.watchPostComments(postId);
 
   Future<void> addPostComment({

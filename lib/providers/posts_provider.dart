@@ -12,7 +12,7 @@ class PostsProvider extends ChangeNotifier {
   final PostsRepository _postsRepository;
 
   List<Post> _feedPosts = const [];
-  DocumentSnapshot>? _lastDoc;
+  DocumentSnapshot? _lastDoc;
   bool _hasMore = true;
   bool _isLoading = false;
   bool _isPublishing = false;
@@ -32,6 +32,7 @@ class PostsProvider extends ChangeNotifier {
     required List<String> friendIds,
     bool refresh = false,
   }) async {
+    debugPrint('FEED load refresh=$refresh uid=$currentUserId friends=${friendIds.length}');
     if (_isLoading) return;
     if (!refresh && !_hasMore) return;
 
@@ -49,6 +50,7 @@ class PostsProvider extends ChangeNotifier {
         limit: AppConstants.feedPageSize,
         startAfterDoc: refresh ? null : _lastDoc,
       );
+      debugPrint('FEED page size=${page.length}');
 
       if (refresh) {
         _feedPosts = page;
@@ -65,8 +67,16 @@ class PostsProvider extends ChangeNotifier {
       }
       _errorMessage = null;
     } on AppException catch (e) {
+      debugPrint('FEED AppException: ${e.message}');
       _errorMessage = e.message;
-    } catch (_) {
+    } on FirebaseException catch (e) {
+      // Le message contient le LIEN de création d'index si un index manque.
+      debugPrint('FEED FirebaseException code=${e.code}\n${e.message}');
+      _errorMessage = kDebugMode
+          ? 'Fil : ${e.code}'
+          : 'Impossible de charger les publications.';
+    } catch (e, st) {
+      debugPrint('FEED ERROR: $e\n$st');
       _errorMessage = 'Impossible de charger les publications.';
     } finally {
       _isLoading = false;
@@ -79,6 +89,7 @@ class PostsProvider extends ChangeNotifier {
     required String texte,
     List<File> imageFiles = const [],
   }) async {
+    debugPrint('PUBLISH START uid=$auteurId imgs=${imageFiles.length}');
     _isPublishing = true;
     notifyListeners();
     try {
@@ -87,15 +98,18 @@ class PostsProvider extends ChangeNotifier {
         texte: texte,
         imageFiles: imageFiles,
       );
+      debugPrint('PUBLISH CREATED id=${created.id}');
       _feedPosts = [created, ..._feedPosts];
       _errorMessage = null;
       notifyListeners();
       return true;
     } on AppException catch (e) {
+      debugPrint('PUBLISH AppException: ${e.message}');
       _errorMessage = e.message;
       notifyListeners();
       return false;
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('PUBLISH ERROR: $e\n$st');
       _errorMessage = 'Une erreur est survenue lors de la publication.';
       notifyListeners();
       return false;
@@ -139,7 +153,7 @@ class PostsProvider extends ChangeNotifier {
     }
   }
 
-  Stream<QuerySnapshot>> watchComments(String postId) =>
+  Stream<QuerySnapshot> watchComments(String postId) =>
       _postsRepository.watchPostComments(postId);
 
   Future<bool> addComment({

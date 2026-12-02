@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:firebase_ai/firebase_ai.dart';
+import 'package:flutter/foundation.dart';
 
 import '../core/constants.dart';
 import '../core/errors.dart';
@@ -52,9 +53,13 @@ Réponds UNIQUEMENT avec un objet JSON valide respectant exactement ce schéma :
     ];
 
     try {
+      debugPrint(
+        'AI REQUEST START model=${AppConstants.geminiModel} textLen=${trimmedText.length} imgs=${compressedImagesBytes.length}',
+      );
       final response = await _model
           .generateContent([Content.multi(parts)])
           .timeout(AppConstants.aiTimeout);
+      debugPrint('AI RESPONSE RECEIVED');
 
       final rawText = response.text?.trim() ?? '';
       if (rawText.isEmpty) {
@@ -85,9 +90,11 @@ Réponds UNIQUEMENT avec un objet JSON valide respectant exactement ce schéma :
       return result;
     } on AppException {
       rethrow;
-    } catch (_) {
-      throw const AppException(
-        'La vérification automatique du contenu a échoué. Réessayez plus tard.',
+    } catch (e, st) {
+      debugPrint('AI MODERATION ERROR: $e');
+      debugPrint('AI STACKTRACE: $st');
+      throw AppException(
+        'La vérification automatique du contenu a échoué : $e',
       );
     }
   }
