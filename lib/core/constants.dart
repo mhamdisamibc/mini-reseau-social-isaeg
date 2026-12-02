@@ -12,6 +12,11 @@ class AppConstants {
   // Storage paths
   static const String usersStorageRoot = 'utilisateurs';
 
+  // Supabase Storage configuration
+  static const String supabaseUrl = 'https://qispbxsphqumpbvjlsyr.supabase.co';
+  static const String supabaseAnonKey = 'sb_publishable_qGHhY2elNk3cTN1-gf20Vg_ZIxAog7v';
+  static const String supabasePostImagesBucket = 'post-images';
+
   // Post, profile, and feed limits
   static const int maxPostPhotos = 4;
   static const int maxPostTextLength = 500;
@@ -27,6 +32,7 @@ class AppConstants {
   static const int maxStorageImageBytes = 2 * 1024 * 1024;
 
   // Gemini model via Firebase AI Logic (verify current models & quotas officially)
+  // Vérifié le 26/11/2026. Alternative plus puissante : 'gemini-3.8-flash'.
   static const String geminiModel = 'gemini-3.5-flash-lite';
-  static const Duration aiTimeout = Duration(seconds: 20);
+  static const Duration aiTimeout = Duration(seconds: 25);
 }
